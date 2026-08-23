@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản lý Sách</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        primaryHover: '#4f46e5',
+                        secondary: '#14b8a6', // Teal 500
+                        danger: '#f43f5e', // Rose 500
+                        warning: '#f59e0b', // Amber 500
+                        surface: '#ffffff',
+                        surfaceDark: '#1e293b', // Slate 800
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                        'float': '0 20px 40px -20px rgba(99,102,241,0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn thanh mảnh */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Hiệu ứng chuyển tab mượt mà */
+        .tab-content { display: none; opacity: 0; transform: translateY(10px); transition: all 0.4s ease-out; }
+        .tab-content.active { display: block; opacity: 1; transform: translateY(0); animation: scaleUp 0.4s ease-out forwards; }
+        
+        @keyframes scaleUp {
+            from { opacity: 0; transform: scale(0.98) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Nền Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Ẩn input number arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] dark:bg-[#0f172a] text-slate-800 dark:text-slate-200 transition-colors duration-300 font-sans selection:bg-primary selection:text-white relative min-h-screen">
+
+    <!-- Decorative Background Blobs -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-indigo-400/20 dark:bg-indigo-900/20 blur-[100px] mix-blend-multiply dark:mix-blend-screen"></div>
+        <div class="absolute top-[20%] -right-[10%] w-[40%] h-[60%] rounded-full bg-teal-400/20 dark:bg-teal-900/20 blur-[100px] mix-blend-multiply dark:mix-blend-screen"></div>
+        <div class="absolute -bottom-[20%] left-[20%] w-[60%] h-[50%] rounded-full bg-purple-400/20 dark:bg-purple-900/20 blur-[120px] mix-blend-multiply dark:mix-blend-screen"></div>
+    </div>
+
+    <!-- Màn hình Đăng nhập / Đăng ký -->
+    <div id="authScreen" class="relative z-10 min-h-screen flex items-center justify-center p-4">
+        <div class="glass p-8 sm:p-10 rounded-[2rem] shadow-soft w-full max-w-md transition-all">
+            <div class="text-center mb-10">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-purple-500 text-white shadow-float mb-6 transform -rotate-3 hover:rotate-0 transition-transform duration-300">
+                    <i class="fa-solid fa-book-open text-4xl"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight" id="authTitle">Chào mừng</h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-2 text-sm">Quản lý góc đọc sách của riêng bạn</p>
+            </div>
+
+            <form id="authForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Tên đăng nhập</label>
+                    <div class="relative group">
+                        <i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors"></i>
+                        <input type="text" id="authUsername" required class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all text-sm font-medium">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Mật khẩu</label>
+                    <div class="relative group">
+                        <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors"></i>
+                        <input type="password" id="authPassword" required class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700/50 bg-white/50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all text-sm font-medium">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-primary to-indigo-600 hover:from-primaryHover hover:to-indigo-700 text-white font-bold py-3.5 rounded-xl transition-all shadow-float transform hover:-translate-y-1 mt-4">
+                    <span id="authSubmitText">Bắt đầu</span>
+                </button>
+            </form>
+
+            <div class="mt-8 text-center text-sm font-medium">
+                <span class="text-slate-500" id="authToggleText">Chưa có tài khoản?</span>
+                <button id="authToggleBtn" class="text-primary hover:text-indigo-600 ml-1 outline-none transition-colors">Đăng ký ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Màn hình chính (App) -->
+    <div id="appScreen" class="hidden relative z-10 min-h-screen flex flex-col">
+        
+        <!-- Floating Navbar -->
+        <div class="pt-4 px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
+            <nav class="max-w-7xl mx-auto glass rounded-2xl shadow-sm px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-indigo-500 text-white flex items-center justify-center shadow-md transform -rotate-2">
+                        <i class="fa-solid fa-book-open text-sm"></i>
+                    </div>
+                    <span class="font-extrabold text-xl hidden sm:block text-slate-900 dark:text-white tracking-tight">BookShelf</span>
+                </div>
+                
+                <div class="flex items-center gap-1 sm:gap-4">
+                    <!-- Navigation Tabs (Desktop) -->
+                    <div class="hidden md:flex p-1 bg-slate-100/50 dark:bg-slate-800/50 rounded-xl">
+                        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all">Tổng quan</button>
+                        <button onclick="switchTab('books')" id="tab-books" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all">Tủ sách</button>
+                        <button onclick="switchTab('wishlist')" id="tab-wishlist" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all">Mua sắm</button>
+                    </div>
+
+                    <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 hidden md:block mx-2"></div>
+
+                    <button id="themeToggle" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors">
+                        <i class="fa-solid fa-moon" id="themeIcon"></i>
+                    </button>
+                    
+                    <div class="flex items-center gap-3 ml-1 pl-3 border-l border-slate-200 dark:border-slate-700">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900/50 dark:to-purple-900/50 flex items-center justify-center text-primary font-bold text-sm border border-white dark:border-slate-700 shadow-sm">
+                            <span id="userAvatar">U</span>
+                        </div>
+                        <p class="font-bold text-sm text-slate-900 dark:text-white hidden sm:block" id="displayUsername">User</p>
+                        <button id="logoutBtn" class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-danger hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors" title="Đăng xuất">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+        </div>
+            
+        <!-- Mobile Navigation (Bottom Fixed) -->
+        <div class="md:hidden fixed bottom-4 left-4 right-4 z-40">
+            <div class="glass rounded-2xl flex p-1.5 justify-between shadow-float">
+                <button onclick="switchTab('dashboard')" id="mobile-tab-dashboard" class="mobile-tab-btn flex-1 py-2.5 rounded-xl flex flex-col items-center gap-1 text-primary bg-primary/10">
+                    <i class="fa-solid fa-chart-pie text-lg"></i>
+                    <span class="text-[10px] font-bold">Tổng quan</span>
+                </button>
+                <button onclick="switchTab('books')" id="mobile-tab-books" class="mobile-tab-btn flex-1 py-2.5 rounded-xl flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+                    <i class="fa-solid fa-book text-lg"></i>
+                    <span class="text-[10px] font-bold">Tủ sách</span>
+                </button>
+                <button onclick="switchTab('wishlist')" id="mobile-tab-wishlist" class="mobile-tab-btn flex-1 py-2.5 rounded-xl flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+                    <i class="fa-solid fa-cart-shopping text-lg"></i>
+                    <span class="text-[10px] font-bold">Mua sắm</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 pb-28 md:pb-12">
+            
+            <!-- Tab: Dashboard -->
+            <div id="dashboard" class="tab-content active space-y-6">
+                <!-- Welcome Banner -->
+                <div class="bg-gradient-to-r from-primary via-indigo-500 to-purple-600 rounded-[2rem] p-8 sm:p-10 text-white shadow-float relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+                    <div class="relative z-10">
+                        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">Xin chào, <span id="dashUsername">User</span>! 👋</h2>
+                        <p class="text-indigo-100 text-lg font-medium max-w-xl">Hôm nay là một ngày tuyệt vời để đọc thêm một trang sách mới. Cùng xem thư viện của bạn có gì nhé!</p>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <div class="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700/50 hover:shadow-soft transition-shadow">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-500 flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-book"></i>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="statTotalBooks">0</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase mt-1">Tổng sách</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700/50 hover:shadow-soft transition-shadow">
+                        <div class="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-500 flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-check"></i>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="statReadBooks">0</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase mt-1">Đã đọc xong</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700/50 hover:shadow-soft transition-shadow">
+                        <div class="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-500 flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="statFavBooks">0</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase mt-1">Sách 5 sao</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700/50 hover:shadow-soft transition-shadow">
+                        <div class="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-900/20 text-purple-500 flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="statWishlist">0</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase mt-1">Sách dự định mua</p>
+                    </div>
+                </div>
+
+                <!-- Category Breakdown -->
+                <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700/50">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-5">Phân bổ thể loại</h3>
+                    <div id="categoryStats" class="flex flex-wrap gap-3">
+                        <!-- Render by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Books Management -->
+            <div id="books" class="tab-content">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Tủ sách của tôi</h2>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium" id="bookCountSubtext">Đang có 0 cuốn sách</p>
+                    </div>
+                    <button onclick="openBookModal()" class="w-full sm:w-auto bg-primary hover:bg-primaryHover text-white px-5 py-2.5 rounded-xl font-bold shadow-float transition-transform transform hover:-translate-y-1 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus text-sm"></i> Thêm sách mới
+                    </button>
+                </div>
+
+                <!-- Filter Toolbar with View Toggles -->
+                <div class="glass p-2 rounded-2xl mb-8 flex flex-col md:flex-row gap-2 shadow-sm">
+                    <div class="flex-1 relative">
+                        <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="searchInput" placeholder="Tìm kiếm tên, tác giả..." class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white/50 dark:bg-slate-800/50 text-slate-900 dark:text-white border-none outline-none focus:ring-2 focus:ring-primary/20 text-sm font-medium transition-all">
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <!-- Toggle Views -->
+                        <div class="flex bg-slate-100 dark:bg-slate-700/50 rounded-xl p-1 shrink-0">
+                            <button id="viewListBtn" onclick="setViewMode('list')" class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors" title="Chế độ danh sách (Thẻ ngang)">
+                                <i class="fa-solid fa-list-ul"></i>
+                            </button>
+                            <button id="viewGridBtn" onclick="setViewMode('grid')" class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors" title="Chế độ lưới (Kệ sách)">
+                                <i class="fa-solid fa-border-all"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- Filters -->
+                        <select id="filterCategory" class="flex-1 md:w-36 px-3 py-2.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border-none text-slate-700 dark:text-slate-300 outline-none cursor-pointer font-bold text-sm focus:ring-2 focus:ring-primary/20">
+                            <option value="all">Mọi thể loại</option>
+                            <option value="Tiểu thuyết">Tiểu thuyết</option>
+                            <option value="Trinh thám">Trinh thám</option>
+                            <option value="Khoa học">Khoa học</option>
+                            <option value="Lịch sử">Lịch sử</option>
+                            <option value="Kỹ năng sống">Kỹ năng sống</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                        <select id="filterStatus" class="flex-1 md:w-36 px-3 py-2.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border-none text-slate-700 dark:text-slate-300 outline-none cursor-pointer font-bold text-sm focus:ring-2 focus:ring-primary/20">
+                            <option value="all">Mọi trạng thái</option>
+                            <option value="Đã đọc">Đã đọc</option>
+                            <option value="Đang đọc">Đang đọc</option>
+                            <option value="Chưa đọc">Chưa đọc</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Books List Container -->
+                <div id="booksGrid" class="grid gap-5">
+                    <!-- Sách sẽ được render ở đây dựa theo viewMode -->
+                </div>
+                
+                <!-- Empty State -->
+                <div id="emptyBooksState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-24 h-24 mb-5 rounded-3xl bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center text-indigo-200 dark:text-indigo-800/50 transform rotate-6">
+                        <i class="fa-solid fa-book-open-reader text-5xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Kệ sách trống</h3>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm max-w-xs mb-5">Bạn chưa thêm cuốn sách nào vào thư viện. Hãy bắt đầu ngay!</p>
+                    <button onclick="openBookModal()" class="text-primary font-bold hover:text-primaryHover text-sm bg-primary/10 px-4 py-2 rounded-lg transition-colors">Thêm sách ngay</button>
+                </div>
+            </div>
+
+            <!-- Tab: Wishlist -->
+            <div id="wishlist" class="tab-content">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Giỏ hàng tương lai</h2>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">Lưu lại những cuốn sách bạn muốn rước về dinh.</p>
+                    </div>
+                    <button onclick="openWishlistModal()" class="w-full sm:w-auto bg-secondary hover:bg-teal-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-float transition-transform transform hover:-translate-y-1 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus text-sm"></i> Thêm sách mua sắm
+                    </button>
+                </div>
+
+                <!-- Wishlist Grid -->
+                <div id="wishlistGrid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <!-- Wishlist items -->
+                </div>
+
+                <!-- Empty Wishlist State -->
+                <div id="emptyWishlistState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-24 h-24 mb-5 rounded-3xl bg-teal-50 dark:bg-teal-900/20 flex items-center justify-center text-teal-200 dark:text-teal-800/50 transform -rotate-6">
+                        <i class="fa-solid fa-cart-shopping text-5xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Danh sách trống</h3>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm max-w-xs mb-5">Chưa có cuốn sách nào trong tầm ngắm mua sắm của bạn.</p>
+                    <button onclick="openWishlistModal()" class="text-secondary font-bold hover:text-teal-600 text-sm bg-secondary/10 px-4 py-2 rounded-lg transition-colors">Thêm vào giỏ</button>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- Modal Thêm/Sửa Sách Thư Viện -->
+    <div id="bookModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeBookModal()"></div>
+        
+        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-2xl transform transition-all z-10 overflow-hidden flex flex-col my-auto max-h-[90vh]">
+            
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex justify-between items-center bg-white/80 dark:bg-slate-800/80 backdrop-blur-md sticky top-0 z-20">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white" id="modalTitle">Thêm sách mới</h3>
+                <button type="button" onclick="closeBookModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="overflow-y-auto p-6 custom-scrollbar">
+                <form id="bookForm">
+                    <input type="hidden" id="bookId">
+                    <input type="hidden" id="pendingWishlistId">
+                    
+                    <div class="flex flex-col sm:flex-row gap-6">
+                        <!-- Cột Trái: Ảnh bìa siêu gọn -->
+                        <div class="w-full sm:w-36 shrink-0 flex flex-col gap-3">
+                            <div class="relative group cursor-pointer w-32 h-48 sm:w-36 sm:h-52 mx-auto sm:mx-0 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 hover:border-primary transition-colors overflow-hidden flex flex-col items-center justify-center">
+                                <img id="previewImage" class="absolute inset-0 w-full h-full object-cover hidden z-10" alt="Cover Preview">
+                                
+                                <div class="upload-placeholder p-2 z-0 flex flex-col items-center text-center">
+                                    <div class="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-2">
+                                        <i class="fa-solid fa-image"></i>
+                                    </div>
+                                    <p class="text-[10px] font-bold text-slate-500 uppercase">Tải ảnh bìa</p>
+                                </div>
+                                <div class="image-overlay absolute inset-0 bg-black/60 z-20 hidden items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <p class="text-white text-xs font-bold"><i class="fa-solid fa-pen mr-1"></i> Đổi ảnh</p>
+                                </div>
+                                <input type="file" id="fileInput" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" onchange="handleImageUpload(event, 'previewImage', 'finalImageBase64')">
+                            </div>
+                            
+                            <input type="url" id="coverUrl" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs outline-none focus:ring-1 focus:ring-primary placeholder:text-slate-400 font-medium" placeholder="Hoặc dán URL ảnh..." oninput="handleUrlInput(event, 'previewImage', 'finalImageBase64', 'fileInput')">
+                            <input type="hidden" id="finalImageBase64">
+                        </div>
+
+                        <!-- Cột Phải: Lưới thông tin -->
+                        <div class="flex-1 grid grid-cols-2 gap-x-4 gap-y-4 content-start">
+                            <!-- Hàng 1 -->
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tên sách *</label>
+                                <input type="text" id="title" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 outline-none font-bold">
+                            </div>
+                            <!-- Hàng 2 -->
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tác giả *</label>
+                                <input type="text" id="author" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 outline-none font-medium">
+                            </div>
+                            <!-- Hàng 3 -->
+                            <div class="col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Số trang</label>
+                                <input type="number" id="pageCount" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 outline-none font-medium">
+                            </div>
+                            <div class="col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Năm XB</label>
+                                <input type="number" id="publishYear" min="1000" max="2100" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 outline-none font-medium">
+                            </div>
+                            <!-- Hàng 4 -->
+                            <div class="col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Thể loại</label>
+                                <select id="category" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 outline-none font-medium cursor-pointer">
+                                    <option value="Tiểu thuyết">Tiểu thuyết</option>
+                                    <option value="Trinh thám">Trinh thám</option>
+                                    <option value="Khoa học">Khoa học</option>
+                                    <option value="Lịch sử">Lịch sử</option>
+                                    <option value="Kỹ năng sống">Kỹ năng sống</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                            </div>
+                            <div class="col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Trạng thái</label>
+                                <select id="status" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 outline-none font-bold cursor-pointer">
+                                    <option value="Chưa đọc">Chưa đọc</option>
+                                    <option value="Đang đọc">Đang đọc</option>
+                                    <option value="Đã đọc">Đã đọc</option>
+                                </select>
+                            </div>
+                            <!-- Đánh giá -->
+                            <div class="col-span-2 flex items-center justify-between mt-2 p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-700/50">
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Đánh giá</span>
+                                <div class="flex gap-1.5 text-xl" id="ratingStars">
+                                    <i class="fa-solid fa-star text-slate-200 dark:text-slate-700 cursor-pointer hover:scale-110 transition-transform" data-rating="1"></i>
+                                    <i class="fa-solid fa-star text-slate-200 dark:text-slate-700 cursor-pointer hover:scale-110 transition-transform" data-rating="2"></i>
+                                    <i class="fa-solid fa-star text-slate-200 dark:text-slate-700 cursor-pointer hover:scale-110 transition-transform" data-rating="3"></i>
+                                    <i class="fa-solid fa-star text-slate-200 dark:text-slate-700 cursor-pointer hover:scale-110 transition-transform" data-rating="4"></i>
+                                    <i class="fa-solid fa-star text-slate-200 dark:text-slate-700 cursor-pointer hover:scale-110 transition-transform" data-rating="5"></i>
+                                </div>
+                                <input type="hidden" id="rating" value="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-5 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-700/50 mt-6">
+                        <button type="button" onclick="closeBookModal()" class="px-5 py-2 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">Hủy</button>
+                        <button type="submit" class="px-6 py-2 rounded-xl font-bold text-sm bg-primary hover:bg-primaryHover text-white shadow-float transition-all"><i class="fa-solid fa-check mr-1.5"></i> Lưu sách</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Wishlist -->
+    <div id="wishlistModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeWishlistModal()"></div>
+        
+        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-2xl transform transition-all z-10 overflow-hidden flex flex-col my-auto max-h-[90vh]">
+            
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex justify-between items-center bg-white/80 dark:bg-slate-800/80 backdrop-blur-md sticky top-0 z-20">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white" id="wlModalTitle">Thêm sách mua sắm</h3>
+                <button type="button" onclick="closeWishlistModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="overflow-y-auto p-6 custom-scrollbar">
+                <form id="wishlistFormModal">
+                    <input type="hidden" id="wlId">
+                    
+                    <div class="flex flex-col sm:flex-row gap-6">
+                        <!-- Cột Trái: Ảnh bìa -->
+                        <div class="w-full sm:w-36 shrink-0 flex flex-col gap-3">
+                            <div class="relative group cursor-pointer w-32 h-48 sm:w-36 sm:h-52 mx-auto sm:mx-0 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 hover:border-secondary transition-colors overflow-hidden flex flex-col items-center justify-center">
+                                <img id="wlPreviewImage" class="absolute inset-0 w-full h-full object-cover hidden z-10" alt="Cover Preview">
+                                
+                                <div class="upload-placeholder p-2 z-0 flex flex-col items-center text-center">
+                                    <div class="w-10 h-10 bg-secondary/10 text-secondary rounded-full flex items-center justify-center mb-2">
+                                        <i class="fa-solid fa-image"></i>
+                                    </div>
+                                    <p class="text-[10px] font-bold text-slate-500 uppercase">Tải ảnh bìa</p>
+                                </div>
+                                <div class="image-overlay absolute inset-0 bg-black/60 z-20 hidden items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <p class="text-white text-xs font-bold"><i class="fa-solid fa-pen mr-1"></i> Đổi ảnh</p>
+                                </div>
+                                <input type="file" id="wlFileInput" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" onchange="handleImageUpload(event, 'wlPreviewImage', 'wlFinalImageBase64')">
+                            </div>
+                            
+                            <input type="url" id="wlCoverUrl" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs outline-none focus:ring-1 focus:ring-secondary placeholder:text-slate-400 font-medium" placeholder="Hoặc dán URL ảnh..." oninput="handleUrlInput(event, 'wlPreviewImage', 'wlFinalImageBase64', 'wlFileInput')">
+                            <input type="hidden" id="wlFinalImageBase64">
+                        </div>
+
+                        <!-- Cột Phải: Lưới thông tin Mua sắm -->
+                        <div class="flex-1 grid grid-cols-2 gap-x-4 gap-y-4 content-start">
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tên sách *</label>
+                                <input type="text" id="wlFormTitle" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-secondary/30 outline-none font-bold">
+                            </div>
+                            
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tác giả</label>
+                                <input type="text" id="wlFormAuthor" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-secondary/30 outline-none font-medium">
+                            </div>
+                            
+                            <div class="col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Giá dự kiến (VNĐ)</label>
+                                <input type="number" id="wlFormPrice" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-secondary/30 outline-none font-medium" placeholder="VD: 150000">
+                            </div>
+                            
+                            <div class="col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Mức ưu tiên</label>
+                                <select id="wlFormPriority" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-secondary/30 outline-none font-bold cursor-pointer">
+                                    <option value="Cao">Cao</option>
+                                    <option value="Vừa" selected>Vừa</option>
+                                    <option value="Thấp">Thấp</option>
+                                </select>
+                            </div>
+
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Link mua hàng (URL)</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-link absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <input type="url" id="wlFormLink" class="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-secondary/30 outline-none font-medium placeholder:text-slate-400" placeholder="Shopee, Tiki, Fahasa...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-5 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-700/50 mt-6">
+                        <button type="button" onclick="closeWishlistModal()" class="px-5 py-2 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">Hủy</button>
+                        <button type="submit" class="px-6 py-2 rounded-xl font-bold text-sm bg-secondary hover:bg-teal-600 text-white shadow-float transition-all"><i class="fa-solid fa-cart-plus mr-1.5"></i> Lưu vào giỏ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
+        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-sm p-6 text-center transform transition-all z-10">
+            <div class="w-16 h-16 rounded-full bg-red-50 dark:bg-red-900/20 text-danger flex items-center justify-center text-2xl mx-auto mb-4">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-2">Xác nhận xóa?</h3>
+            <p class="text-slate-500 text-sm mb-6" id="confirmMessage">Hành động này không thể hoàn tác.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl font-bold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 transition-colors">Hủy</button>
+                <button id="confirmActionBtn" class="flex-1 py-2.5 rounded-xl font-bold text-sm bg-danger hover:bg-rose-600 text-white shadow-md transition-colors">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-24 md:bottom-8 right-6 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-3 rounded-2xl shadow-float flex items-center gap-3 z-[100]">
+        <div class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <span id="toastMessage" class="font-bold text-sm">Thành công!</span>
+    </div>
+
+    <script>
+        // MẢNG SÁCH MẶC ĐỊNH (10 CUỐN ĐẸP MẮT) DÀNH CHO TÀI KHOẢN MỚI
+        const defaultBooks = [
+            { id: 101, title: 'Đắc Nhân Tâm', author: 'Dale Carnegie', category: 'Kỹ năng sống', status: 'Đã đọc', rating: 5, coverUrl: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=300&q=80', pageCount: 320, publishYear: 1936 },
+            { id: 102, title: 'Nhà Giả Kim', author: 'Paulo Coelho', category: 'Tiểu thuyết', status: 'Đã đọc', rating: 5, coverUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=300&q=80', pageCount: 225, publishYear: 1988 },
+            { id: 103, title: 'Lược Sử Loài Người', author: 'Yuval Noah Harari', category: 'Lịch sử', status: 'Đang đọc', rating: 4, coverUrl: 'https://images.unsplash.com/photo-1461360370896-922624d12aa1?auto=format&fit=crop&w=300&q=80', pageCount: 512, publishYear: 2011 },
+            { id: 104, title: 'Sự Im Lặng Của Bầy Cừu', author: 'Thomas Harris', category: 'Trinh thám', status: 'Chưa đọc', rating: 0, coverUrl: 'https://images.unsplash.com/photo-1626618012641-bfbca5a31239?auto=format&fit=crop&w=300&q=80', pageCount: 350, publishYear: 1988 },
+            { id: 105, title: 'Tôi Thấy Hoa Vàng Trên Cỏ Xanh', author: 'Nguyễn Nhật Ánh', category: 'Tiểu thuyết', status: 'Đã đọc', rating: 5, coverUrl: 'https://images.unsplash.com/photo-1473186578172-c141e6798cf4?auto=format&fit=crop&w=300&q=80', pageCount: 378, publishYear: 2010 },
+            { id: 106, title: 'Sherlock Holmes Toàn Tập', author: 'Arthur Conan Doyle', category: 'Trinh thám', status: 'Đang đọc', rating: 5, coverUrl: 'https://images.unsplash.com/photo-1587876931567-564ce588bfbd?auto=format&fit=crop&w=300&q=80', pageCount: 1056, publishYear: 1892 },
+            { id: 107, title: 'Tư Duy Nhanh Và Chậm', author: 'Daniel Kahneman', category: 'Khoa học', status: 'Chưa đọc', rating: 0, coverUrl: 'https://images.unsplash.com/photo-1555448248-2571daf6344b?auto=format&fit=crop&w=300&q=80', pageCount: 610, publishYear: 2011 },
+            { id: 108, title: 'Tuổi Trẻ Đáng Giá Bao Nhiêu', author: 'Rosie Nguyễn', category: 'Kỹ năng sống', status: 'Đã đọc', rating: 4, coverUrl: 'https://images.unsplash.com/photo-1522881451255-f59ad836fdf8?auto=format&fit=crop&w=300&q=80', pageCount: 285, publishYear: 2016 },
+            { id: 109, title: 'Hai Số Phận', author: 'Jeffrey Archer', category: 'Tiểu thuyết', status: 'Đã đọc', rating: 5, coverUrl: 'https://images.unsplash.com/photo-1474366521946-c3d4b507abf2?auto=format&fit=crop&w=300&q=80', pageCount: 640, publishYear: 1979 },
+            { id: 110, title: 'Vũ Trụ', author: 'Carl Sagan', category: 'Khoa học', status: 'Đang đọc', rating: 5, coverUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=300&q=80', pageCount: 432, publishYear: 1980 }
+        ];
+
+        let currentUser = null;
+        let books = [];
+        let wishlist = [];
+        let isLoginMode = true;
+        let confirmCallback = null;
+        
+        // VIEW MODE TỦ SÁCH: 'list' (danh sách) hoặc 'grid' (lưới)
+        let currentViewMode = localStorage.getItem('bookViewMode') || 'list';
+
+        const authScreen = document.getElementById('authScreen');
+        const appScreen = document.getElementById('appScreen');
+        const authForm = document.getElementById('authForm');
+        
+        // Setup Init
+        function init() {
+            checkTheme();
+            checkAuth();
+            setupEventListeners();
+        }
+
+        // Theme Setup
+        function checkTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').classList.replace('fa-moon', 'fa-sun');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').classList.replace('fa-sun', 'fa-moon');
+            }
+        }
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.theme = isDark ? 'dark' : 'light';
+            document.getElementById('themeIcon').className = isDark ? "fa-solid fa-sun" : "fa-solid fa-moon";
+        });
+
+        // Authentication
+        function checkAuth() {
+            const loggedInUser = localStorage.getItem('currentUser');
+            if (loggedInUser) {
+                currentUser = JSON.parse(loggedInUser);
+                showApp();
+            } else {
+                showAuth();
+            }
+        }
+
+        document.getElementById('authToggleBtn').addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            document.getElementById('authTitle').textContent = isLoginMode ? 'Chào mừng' : 'Tạo tài khoản';
+            document.getElementById('authSubmitText').textContent = isLoginMode ? 'Bắt đầu' : 'Đăng ký';
+            document.getElementById('authToggleText').textContent = isLoginMode ? 'Chưa có tài khoản?' : 'Đã có tài khoản?';
+            document.getElementById('authToggleBtn').textContent = isLoginMode ? 'Đăng ký ngay' : 'Đăng nhập';
+        });
+
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value;
+            
+            if(!username || !password) return;
+            let users = JSON.parse(localStorage.getItem('bookAppUsers')) || {};
+
+            if (isLoginMode) {
+                if (users[username] && users[username].password === password) {
+                    currentUser = { username };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    showApp();
+                    showToast('Đăng nhập thành công!');
+                } else {
+                    alert('Sai thông tin đăng nhập!');
+                }
+            } else {
+                if (users[username]) {
+                    alert('Tên đăng nhập đã tồn tại!');
+                } else {
+                    users[username] = { password };
+                    localStorage.setItem('bookAppUsers', JSON.stringify(users));
+                    currentUser = { username };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    showApp();
+                    showToast('Đăng ký thành công!');
+                }
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            showAuth();
+        });
+
+        function showApp() {
+            authScreen.classList.add('hidden');
+            appScreen.classList.remove('hidden');
+            document.getElementById('displayUsername').textContent = currentUser.username;
+            document.getElementById('dashUsername').textContent = currentUser.username;
+            document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+            loadData();
+            switchTab('dashboard');
+        }
+
+        function showAuth() {
+            appScreen.classList.add('hidden');
+            authScreen.classList.remove('hidden');
+            authForm.reset();
+        }
+
+        // Data Storage
+        function loadData() {
+            const storedBooks = localStorage.getItem(`books_${currentUser.username}`);
+            
+            if (storedBooks) {
+                books = JSON.parse(storedBooks);
+            } else {
+                // TỰ ĐỘNG THÊM 10 SÁCH MẶC ĐỊNH
+                books = JSON.parse(JSON.stringify(defaultBooks));
+                localStorage.setItem(`books_${currentUser.username}`, JSON.stringify(books));
+            }
+
+            const storedWishlist = localStorage.getItem(`wishlist_${currentUser.username}`);
+            wishlist = storedWishlist ? JSON.parse(storedWishlist) : [];
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(`books_${currentUser.username}`, JSON.stringify(books));
+                localStorage.setItem(`wishlist_${currentUser.username}`, JSON.stringify(wishlist));
+                updateDashboard();
+            } catch (e) {
+                if (e.name === 'QuotaExceededError') {
+                    alert('Lỗi: Bộ nhớ đã đầy! Hãy giảm kích thước ảnh hoặc xóa bớt sách.');
+                }
+            }
+        }
+
+        // Tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'dark:bg-slate-700', 'shadow-sm', 'text-slate-900', 'dark:text-white');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
+            });
+            document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+                btn.classList.remove('text-primary', 'bg-primary/10');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
+            });
+
+            document.getElementById(tabId).classList.add('active');
+            
+            const desktopBtn = document.getElementById(`tab-${tabId}`);
+            if(desktopBtn) {
+                desktopBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                desktopBtn.classList.add('bg-white', 'dark:bg-slate-700', 'shadow-sm', 'text-slate-900', 'dark:text-white');
+            }
+            
+            const mobileBtn = document.getElementById(`mobile-tab-${tabId}`);
+            if(mobileBtn) {
+                mobileBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                mobileBtn.classList.add('text-primary', 'bg-primary/10');
+            }
+
+            if (tabId === 'dashboard') updateDashboard();
+            if (tabId === 'books') {
+                setViewMode(currentViewMode); // Khởi chạy lại chế độ xem
+                renderBooks();
+            }
+            if (tabId === 'wishlist') renderWishlist();
+        }
+
+        // View Mode Tủ sách
+        function setViewMode(mode) {
+            currentViewMode = mode;
+            localStorage.setItem('bookViewMode', mode);
+            
+            const listBtn = document.getElementById('viewListBtn');
+            const gridBtn = document.getElementById('viewGridBtn');
+
+            if (mode === 'list') {
+                listBtn.className = 'w-9 h-9 rounded-lg flex items-center justify-center transition-colors text-primary bg-white dark:bg-slate-600 shadow-sm';
+                gridBtn.className = 'w-9 h-9 rounded-lg flex items-center justify-center transition-colors text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white';
+            } else {
+                gridBtn.className = 'w-9 h-9 rounded-lg flex items-center justify-center transition-colors text-primary bg-white dark:bg-slate-600 shadow-sm';
+                listBtn.className = 'w-9 h-9 rounded-lg flex items-center justify-center transition-colors text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white';
+            }
+            
+            // Re-render khi đổi chế độ
+            renderBooks();
+        }
+
+        // Dashboard
+        function updateDashboard() {
+            document.getElementById('statTotalBooks').textContent = books.length;
+            document.getElementById('statReadBooks').textContent = books.filter(b => b.status === 'Đã đọc').length;
+            document.getElementById('statFavBooks').textContent = books.filter(b => b.rating === 5).length;
+            document.getElementById('statWishlist').textContent = wishlist.length;
+
+            const catCounts = {};
+            books.forEach(b => catCounts[b.category] = (catCounts[b.category] || 0) + 1);
+
+            const catContainer = document.getElementById('categoryStats');
+            catContainer.innerHTML = '';
+            
+            if (Object.keys(catCounts).length === 0) {
+                catContainer.innerHTML = '<p class="text-sm text-slate-500 w-full text-center py-4">Chưa có dữ liệu</p>';
+                return;
+            }
+
+            for (const [cat, count] of Object.entries(catCounts)) {
+                catContainer.innerHTML += `
+                    <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-700/50 flex items-center gap-3">
+                        <span class="text-sm font-bold text-slate-700 dark:text-slate-300">${cat}</span>
+                        <span class="bg-primary/10 text-primary text-xs font-extrabold px-2 py-0.5 rounded-md">${count}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Library (Books) Logic
+        function renderBooks() {
+            const grid = document.getElementById('booksGrid');
+            const emptyState = document.getElementById('emptyBooksState');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterCat = document.getElementById('filterCategory').value;
+            const filterStat = document.getElementById('filterStatus').value;
+
+            let filteredBooks = books.filter(book => {
+                const matchSearch = book.title.toLowerCase().includes(searchTerm) || book.author.toLowerCase().includes(searchTerm);
+                const matchCat = filterCat === 'all' || book.category === filterCat;
+                const matchStat = filterStat === 'all' || book.status === filterStat;
+                return matchSearch && matchCat && matchStat;
+            });
+            
+            document.getElementById('bookCountSubtext').textContent = `Hiển thị ${filteredBooks.length} cuốn sách`;
+
+            grid.innerHTML = '';
+            
+            if (filteredBooks.length === 0) {
+                grid.className = 'grid gap-5'; // Default class for hiding state
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            } else {
+                grid.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                
+                // Thiết lập cấu trúc lưới CSS dựa trên ViewMode
+                if (currentViewMode === 'list') {
+                    grid.className = 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5';
+                } else {
+                    grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6';
+                }
+                
+                filteredBooks.reverse().forEach(book => {
+                    const statusConfig = {
+                        'Đã đọc': 'text-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 dark:text-emerald-400',
+                        'Đang đọc': 'text-blue-500 bg-blue-50 dark:bg-blue-500/10 dark:text-blue-400',
+                        'Chưa đọc': 'text-slate-500 bg-slate-100 dark:bg-slate-700/50 dark:text-slate-400'
+                    };
+
+                    let starsHtml = '';
+                    for(let i=1; i<=5; i++) {
+                        starsHtml += `<i class="fa-solid fa-star text-[10px] ${i <= book.rating ? 'text-warning' : 'text-slate-200 dark:text-slate-700'}"></i>`;
+                    }
+
+                    const coverImg = book.base64Image || book.coverUrl || 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=300&auto=format&fit=crop';
+                    
+                    const card = document.createElement('div');
+
+                    // RENDER DỰA TRÊN CHẾ ĐỘ XEM
+                    if (currentViewMode === 'list') {
+                        // CHẾ ĐỘ DANH SÁCH (THẺ NGANG)
+                        card.className = 'bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden hover:shadow-soft transition-all group flex p-3.5 gap-4 relative';
+                        card.innerHTML = `
+                            <div class="flex-shrink-0 relative">
+                                <div class="w-24 sm:w-28 h-36 sm:h-40 rounded-xl overflow-hidden shadow-sm bg-slate-100 dark:bg-slate-900 border border-slate-100 dark:border-slate-700/50">
+                                    <img src="${coverImg}" alt="Cover" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=300&auto=format&fit=crop';">
+                                </div>
+                            </div>
+
+                            <div class="flex-1 flex flex-col py-0.5 min-w-0">
+                                <h3 class="font-extrabold text-base text-slate-900 dark:text-white leading-tight mb-2 truncate pr-14 group-hover:text-primary transition-colors">${book.title}</h3>
+                                
+                                <div class="space-y-1.5 text-[12px] sm:text-[13px]">
+                                    <div class="flex">
+                                        <span class="w-20 sm:w-24 text-slate-400 font-medium">Tác giả:</span> 
+                                        <span class="font-semibold text-slate-700 dark:text-slate-300 truncate">${book.author}</span>
+                                    </div>
+                                    ${book.publishYear ? `
+                                    <div class="flex">
+                                        <span class="w-20 sm:w-24 text-slate-400 font-medium">Năm XB:</span> 
+                                        <span class="font-semibold text-slate-700 dark:text-slate-300">${book.publishYear}</span>
+                                    </div>` : ''}
+                                    ${book.pageCount ? `
+                                    <div class="flex">
+                                        <span class="w-20 sm:w-24 text-slate-400 font-medium">Số trang:</span> 
+                                        <span class="font-semibold text-slate-700 dark:text-slate-300">${book.pageCount}</span>
+                                    </div>` : ''}
+                                    <div class="flex items-center pt-1">
+                                        <span class="w-20 sm:w-24 text-slate-400 font-medium">Phân loại:</span> 
+                                        <span class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-[10px] font-bold rounded text-slate-600 dark:text-slate-300">${book.category}</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <span class="w-20 sm:w-24 text-slate-400 font-medium">Trạng thái:</span> 
+                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-md ${statusConfig[book.status]}">${book.status}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-auto pt-2">
+                                    <div class="flex gap-0.5">${starsHtml}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onclick="editBook(${book.id})" class="w-8 h-8 rounded-full bg-white dark:bg-slate-700 text-slate-400 hover:text-primary shadow border border-slate-100 dark:border-slate-600 flex items-center justify-center transition-all"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                                <button onclick="deleteBookConfirm(${book.id})" class="w-8 h-8 rounded-full bg-white dark:bg-slate-700 text-slate-400 hover:text-danger shadow border border-slate-100 dark:border-slate-600 flex items-center justify-center transition-all"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                            </div>
+                        `;
+                    } else {
+                        // CHẾ ĐỘ LƯỚI (THẺ DỌC - KỆ SÁCH)
+                        card.className = 'bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden hover:shadow-soft transition-all group flex flex-col relative transform hover:-translate-y-1';
+                        card.innerHTML = `
+                            <div class="relative w-full aspect-[2/3] bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-100 dark:border-slate-700/50">
+                                <img src="${coverImg}" alt="Cover" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=300&auto=format&fit=crop';">
+                                
+                                <!-- Trạng thái nằm nổi lên trên ảnh -->
+                                <div class="absolute top-2 left-2 px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm ${statusConfig[book.status]} shadow-sm">
+                                    ${book.status}
+                                </div>
+
+                                <!-- Action Buttons Overlay -->
+                                <div class="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity translate-x-2 group-hover:translate-x-0">
+                                    <button onclick="editBook(${book.id})" class="w-7 h-7 rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:text-primary backdrop-blur-md shadow-sm flex items-center justify-center transition-all"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                                    <button onclick="deleteBookConfirm(${book.id})" class="w-7 h-7 rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:text-danger backdrop-blur-md shadow-sm flex items-center justify-center transition-all"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                                </div>
+                            </div>
+
+                            <div class="p-3 sm:p-4 flex flex-col flex-1">
+                                <h3 class="font-extrabold text-sm text-slate-900 dark:text-white line-clamp-2 leading-snug group-hover:text-primary transition-colors" title="${book.title}">${book.title}</h3>
+                                <p class="text-[11px] font-medium text-slate-500 mt-1 line-clamp-1" title="${book.author}">${book.author}</p>
+                                
+                                <div class="mt-auto pt-3 flex items-center justify-between">
+                                    <span class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-[9px] font-bold rounded text-slate-600 dark:text-slate-300 truncate max-w-[60%]">${book.category}</span>
+                                    <div class="flex gap-0.5">${starsHtml}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    grid.appendChild(card);
+                });
+            }
+        }
+
+        // Generic Image Handling
+        function handleImageUpload(event, previewId, base64Id) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                showPreviewImage(e.target.result, previewId);
+                compressImage(e.target.result, 600, 800, 0.7, (compressedBase64) => {
+                    document.getElementById(base64Id).value = compressedBase64;
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleUrlInput(event, previewId, base64Id, inputId) {
+            const url = event.target.value;
+            if(url.trim() !== '') {
+                showPreviewImage(url, previewId);
+                document.getElementById(base64Id).value = '';
+                document.getElementById(inputId).value = '';
+            } else {
+                hidePreviewImage(previewId);
+            }
+        }
+
+        function compressImage(base64Str, maxWidth, maxHeight, quality, callback) {
+            const img = new Image();
+            img.src = base64Str;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let width = img.width, height = img.height;
+                if (width > height) {
+                    if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; }
+                } else {
+                    if (height > maxHeight) { width *= maxHeight / height; height = maxHeight; }
+                }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                callback(canvas.toDataURL('image/jpeg', quality));
+            };
+        }
+
+        function showPreviewImage(src, previewId) {
+            const wrapper = document.getElementById(previewId).closest('.relative');
+            wrapper.querySelector('img').src = src;
+            wrapper.querySelector('img').classList.remove('hidden');
+            wrapper.querySelector('.upload-placeholder').classList.add('hidden');
+            wrapper.querySelector('.image-overlay').classList.replace('hidden', 'flex');
+        }
+
+        function hidePreviewImage(previewId) {
+            const wrapper = document.getElementById(previewId).closest('.relative');
+            wrapper.querySelector('img').src = '';
+            wrapper.querySelector('img').classList.add('hidden');
+            wrapper.querySelector('.upload-placeholder').classList.remove('hidden');
+            wrapper.querySelector('.image-overlay').classList.replace('flex', 'hidden');
+        }
+
+        // Book Modal Logic
+        function openBookModal(book = null, wishlistId = null) {
+            document.getElementById('modalTitle').textContent = book ? 'Sửa thông tin' : 'Thêm sách mới';
+            document.getElementById('bookForm').reset();
+            document.getElementById('bookId').value = book ? book.id : '';
+            document.getElementById('pendingWishlistId').value = wishlistId || '';
+            document.getElementById('finalImageBase64').value = '';
+            hidePreviewImage('previewImage');
+            
+            if (book) {
+                document.getElementById('title').value = book.title || '';
+                document.getElementById('author').value = book.author || '';
+                document.getElementById('category').value = book.category || 'Tiểu thuyết';
+                document.getElementById('status').value = book.status || 'Chưa đọc';
+                document.getElementById('rating').value = book.rating || 0;
+                document.getElementById('coverUrl').value = book.coverUrl || '';
+                document.getElementById('pageCount').value = book.pageCount || '';
+                document.getElementById('publishYear').value = book.publishYear || '';
+                
+                if(book.base64Image) {
+                    document.getElementById('finalImageBase64').value = book.base64Image;
+                    showPreviewImage(book.base64Image, 'previewImage');
+                } else if (book.coverUrl) {
+                    showPreviewImage(book.coverUrl, 'previewImage');
+                }
+                updateRatingUI(book.rating || 0);
+            } else {
+                updateRatingUI(0);
+            }
+            
+            const modal = document.getElementById('bookModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBookModal() {
+            document.getElementById('bookModal').classList.add('hidden');
+            document.getElementById('bookModal').classList.remove('flex');
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('bookId').value;
+            const pendingWLId = document.getElementById('pendingWishlistId').value;
+            const pageCountVal = document.getElementById('pageCount').value;
+            const publishYearVal = document.getElementById('publishYear').value;
+
+            const newBook = {
+                id: id ? parseInt(id) : Date.now(),
+                title: document.getElementById('title').value.trim(),
+                author: document.getElementById('author').value.trim(),
+                category: document.getElementById('category').value,
+                status: document.getElementById('status').value,
+                rating: parseInt(document.getElementById('rating').value) || 0,
+                coverUrl: document.getElementById('coverUrl').value.trim(),
+                base64Image: document.getElementById('finalImageBase64').value,
+                pageCount: pageCountVal ? parseInt(pageCountVal) : null,
+                publishYear: publishYearVal ? parseInt(publishYearVal) : null
+            };
+
+            if (id) {
+                const index = books.findIndex(b => b.id === parseInt(id));
+                if (index !== -1) books[index] = newBook;
+                showToast('Đã lưu thông tin sách!');
+            } else {
+                books.push(newBook);
+                showToast('Đã thêm sách vào tủ!');
+            }
+
+            if (pendingWLId) {
+                wishlist = wishlist.filter(w => w.id !== parseInt(pendingWLId));
+                switchTab('books');
+            }
+
+            saveData();
+            closeBookModal();
+            renderBooks();
+            if(document.getElementById('wishlist').classList.contains('active')) renderWishlist();
+        });
+
+        // Wishlist Logic
+        function renderWishlist() {
+            const grid = document.getElementById('wishlistGrid');
+            const empty = document.getElementById('emptyWishlistState');
+            grid.innerHTML = '';
+            
+            if (wishlist.length === 0) {
+                grid.classList.add('hidden'); empty.classList.remove('hidden');
+            } else {
+                grid.classList.remove('hidden'); empty.classList.add('hidden');
+                
+                wishlist.reverse().forEach(item => {
+                    const priceFormatted = item.price ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(item.price) : 'Chưa có giá';
+                    const coverImg = item.base64Image || item.coverUrl || 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=300&auto=format&fit=crop';
+                    
+                    const priorityConfig = {
+                        'Cao': 'text-danger bg-danger/10',
+                        'Vừa': 'text-warning bg-warning/10',
+                        'Thấp': 'text-blue-500 bg-blue-500/10'
+                    };
+                    const badgeClass = priorityConfig[item.priority] || priorityConfig['Vừa'];
+
+                    const card = document.createElement('div');
+                    card.className = 'bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden hover:shadow-soft transition-all group flex flex-row p-3 gap-3 relative';
+                    card.innerHTML = `
+                        <!-- Cover -->
+                        <div class="flex-shrink-0 relative">
+                            <div class="w-20 sm:w-24 h-28 sm:h-32 rounded-xl overflow-hidden shadow-sm bg-slate-100 dark:bg-slate-900 border border-slate-100 dark:border-slate-700/50">
+                                <img src="${coverImg}" alt="Cover" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=300&auto=format&fit=crop';">
+                            </div>
+                        </div>
+
+                        <!-- Details -->
+                        <div class="flex-1 flex flex-col py-0.5 min-w-0">
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate group-hover:text-secondary transition-colors mr-2">${item.title}</h3>
+                                <div class="flex gap-1">
+                                    <button onclick="editWishlist(${item.id})" class="text-slate-400 hover:text-primary transition-colors"><i class="fa-solid fa-pen text-xs"></i></button>
+                                    <button onclick="deleteWishlistConfirm(${item.id})" class="text-slate-400 hover:text-danger transition-colors"><i class="fa-solid fa-trash text-xs"></i></button>
+                                </div>
+                            </div>
+                            
+                            <p class="text-xs text-slate-500 font-medium mb-1 truncate">${item.author || 'Chưa rõ tác giả'}</p>
+                            
+                            <div class="flex flex-wrap gap-1.5 mb-2 mt-1">
+                                <span class="px-1.5 py-0.5 text-[10px] font-bold rounded ${badgeClass}">Ưu tiên: ${item.priority || 'Vừa'}</span>
+                                ${item.link ? `<a href="${item.link}" target="_blank" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Link</a>` : ''}
+                            </div>
+                            
+                            <div class="mt-auto flex items-center justify-between border-t border-slate-100 dark:border-slate-700/50 pt-2">
+                                <span class="font-extrabold text-secondary text-xs sm:text-sm">${priceFormatted}</span>
+                                <button onclick="moveToLibrary(${item.id})" class="bg-secondary/10 hover:bg-secondary text-secondary hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+                                    <i class="fa-solid fa-check"></i> Đã mua
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+        }
+
+        function openWishlistModal(item = null) {
+            document.getElementById('wlModalTitle').textContent = item ? 'Sửa sách dự định mua' : 'Thêm sách mua sắm';
+            document.getElementById('wishlistFormModal').reset();
+            document.getElementById('wlId').value = item ? item.id : '';
+            document.getElementById('wlFinalImageBase64').value = '';
+            hidePreviewImage('wlPreviewImage');
+
+            if(item) {
+                document.getElementById('wlFormTitle').value = item.title || '';
+                document.getElementById('wlFormAuthor').value = item.author || '';
+                document.getElementById('wlFormPrice').value = item.price || '';
+                document.getElementById('wlFormPriority').value = item.priority || 'Vừa';
+                document.getElementById('wlFormLink').value = item.link || '';
+                document.getElementById('wlCoverUrl').value = item.coverUrl || '';
+                
+                if(item.base64Image) {
+                    document.getElementById('wlFinalImageBase64').value = item.base64Image;
+                    showPreviewImage(item.base64Image, 'wlPreviewImage');
+                } else if (item.coverUrl) {
+                    showPreviewImage(item.coverUrl, 'wlPreviewImage');
+                }
+            }
+
+            const modal = document.getElementById('wishlistModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWishlistModal() {
+            document.getElementById('wishlistModal').classList.add('hidden');
+            document.getElementById('wishlistModal').classList.remove('flex');
+        }
+
+        document.getElementById('wishlistFormModal').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('wlId').value;
+            const priceVal = document.getElementById('wlFormPrice').value;
+            
+            const newItem = {
+                id: id ? parseInt(id) : Date.now(),
+                title: document.getElementById('wlFormTitle').value.trim(),
+                author: document.getElementById('wlFormAuthor').value.trim(),
+                price: priceVal ? parseInt(priceVal) : 0,
+                priority: document.getElementById('wlFormPriority').value,
+                link: document.getElementById('wlFormLink').value.trim(),
+                coverUrl: document.getElementById('wlCoverUrl').value.trim(),
+                base64Image: document.getElementById('wlFinalImageBase64').value,
+            };
+
+            if(id) {
+                const index = wishlist.findIndex(w => w.id === parseInt(id));
+                if(index !== -1) wishlist[index] = newItem;
+                showToast('Cập nhật giỏ hàng thành công!');
+            } else {
+                wishlist.push(newItem);
+                showToast('Đã thêm vào giỏ hàng!');
+            }
+            
+            saveData(); 
+            closeWishlistModal();
+            renderWishlist();
+        });
+
+        function editWishlist(id) {
+            const item = wishlist.find(w => w.id === id);
+            if(item) openWishlistModal(item);
+        }
+
+        function moveToLibrary(id) {
+            const i = wishlist.find(w => w.id === id);
+            if (i) {
+                // Mở bookModal với data từ wishlist
+                const tempBook = {
+                    title: i.title, author: i.author, category: 'Khác', status: 'Chưa đọc', rating: 0,
+                    coverUrl: i.coverUrl, base64Image: i.base64Image
+                };
+                openBookModal(tempBook, i.id);
+            }
+        }
+
+        // Common
+        function deleteBookConfirm(id) {
+            confirmCallback = () => {
+                books = books.filter(b => b.id !== id);
+                saveData(); renderBooks(); showToast('Đã xóa sách!');
+            };
+            document.getElementById('confirmMessage').textContent = 'Sách sẽ bị xóa vĩnh viễn khỏi thư viện.';
+            const m = document.getElementById('confirmModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function deleteWishlistConfirm(id) {
+            confirmCallback = () => {
+                wishlist = wishlist.filter(w => w.id !== id);
+                saveData(); renderWishlist(); showToast('Đã xóa khỏi giỏ!');
+            };
+            document.getElementById('confirmMessage').textContent = 'Mục này sẽ bị xóa khỏi danh sách mua sắm.';
+            const m = document.getElementById('confirmModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            document.getElementById('confirmModal').classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function updateRatingUI(rating) {
+            document.querySelectorAll('#ratingStars i').forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.replace('text-slate-200', 'text-warning');
+                    star.classList.replace('dark:text-slate-700', 'text-warning');
+                } else {
+                    star.classList.replace('text-warning', 'text-slate-200');
+                    star.classList.replace('text-warning', 'dark:text-slate-700');
+                }
+            });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', renderBooks);
+            document.getElementById('filterCategory').addEventListener('change', renderBooks);
+            document.getElementById('filterStatus').addEventListener('change', renderBooks);
+            document.getElementById('confirmActionBtn').addEventListener('click', () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            });
+            document.querySelectorAll('#ratingStars i').forEach(star => {
+                star.addEventListener('click', (e) => {
+                    const r = parseInt(e.target.getAttribute('data-rating'));
+                    document.getElementById('rating').value = r; updateRatingUI(r);
+                });
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
